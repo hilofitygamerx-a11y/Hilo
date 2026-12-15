@@ -25,10 +25,10 @@ class HiloOverlay final : public CCLayer {
     float m_animStart = 0.f;
     float m_animEnd = 0.f;
 
-    static constexpr float BUBBLE_SIZE = 38.f;
-    static constexpr float PANEL_WIDTH = 320.f;
-    static constexpr float PANEL_HEIGHT = 210.f;
-    static constexpr float ANIM_DURATION = 0.32f;
+    static constexpr float BUBBLE_SIZE = 32.f;
+    static constexpr float ANIM_DURATION = 0.27f;
+    float m_panelWidth = 320.f;
+    float m_panelHeight = 210.f;
 
     void drawRoundedShape(float width, float height, float radius) {
         CCPoint outer[64];
@@ -87,8 +87,8 @@ class HiloOverlay final : public CCLayer {
     }
 
     void updateShape(float amount) {
-        float width = BUBBLE_SIZE + (PANEL_WIDTH - BUBBLE_SIZE) * amount;
-        float height = BUBBLE_SIZE + (PANEL_HEIGHT - BUBBLE_SIZE) * amount;
+        float width = BUBBLE_SIZE + (m_panelWidth - BUBBLE_SIZE) * amount;
+        float height = BUBBLE_SIZE + (m_panelHeight - BUBBLE_SIZE) * amount;
         float radius = 19.f + (14.f - 19.f) * amount;
         drawRoundedShape(width, height, radius);
     }
@@ -134,7 +134,9 @@ public:
         if (!CCLayer::init()) return false;
 
         auto win = CCDirector::sharedDirector()->getWinSize();
-        m_returnPosition = ccp(win.width - 34.f, win.height * 0.55f);
+        m_panelWidth = MAX(180.f, win.width - 28.f);
+        m_panelHeight = MAX(180.f, win.height - 28.f);
+        m_returnPosition = ccp(win.width - 25.f, win.height * 0.55f);
 
         m_bubble = CCDrawNode::create();
         if (!m_bubble) return false;
@@ -146,7 +148,7 @@ public:
         m_info = CCLabelBMFont::create("First version", "bigFont.fnt");
         if (m_title) {
             m_title->setScale(0.65f);
-            m_title->setPosition(ccp(0.f, PANEL_HEIGHT * 0.5f - 31.f));
+            m_title->setPosition(ccp(0.f, m_panelHeight * 0.5f - 31.f));
             m_title->setVisible(false);
             m_bubble->addChild(m_title, 2);
         }
@@ -163,7 +165,7 @@ public:
         if (closeLabel && m_closeMenu) {
             auto closeItem = CCMenuItemLabel::create(closeLabel, this, menu_selector(HiloOverlay::onClose));
             if (closeItem) {
-                closeItem->setPosition(ccp(PANEL_WIDTH * 0.5f - 23.f, PANEL_HEIGHT * 0.5f - 22.f));
+                closeItem->setPosition(ccp(m_panelWidth * 0.5f - 23.f, m_panelHeight * 0.5f - 22.f));
                 m_closeMenu->setPosition(CCPointZero);
                 m_closeMenu->addChild(closeItem);
                 m_closeMenu->setVisible(false);
@@ -248,7 +250,14 @@ static HiloOverlay* g_hiloOverlay = nullptr;
 class $modify(HiloPlayLayer, PlayLayer) {
     void onEnter() {
         PlayLayer::onEnter();
+        // Hide during active gameplay and when resuming.
         if (g_hiloOverlay) g_hiloOverlay->setVisible(false);
+    }
+
+    void pauseGame(bool unfocused) {
+        PlayLayer::pauseGame(unfocused);
+        // Show over the pause menu.
+        if (g_hiloOverlay) g_hiloOverlay->setVisible(true);
     }
 
     void onQuit() {
