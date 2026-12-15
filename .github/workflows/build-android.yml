@@ -19,7 +19,7 @@ jobs:
         id: build
         uses: geode-sdk/build-geode-mod@main
         with:
-          sdk: given
+          sdk: latest
           target: Android32
 
       - name: Upload Hilo .geode
