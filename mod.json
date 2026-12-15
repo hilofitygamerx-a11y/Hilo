@@ -1,7 +1,7 @@
 {
   "geode": "4.0.0",
   "gd": {
-    "android": "*"
+    "android": "2.2091"
   },
   "version": "0.1.0",
   "id": "hilo",
