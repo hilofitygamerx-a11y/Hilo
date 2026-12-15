@@ -3,10 +3,12 @@
   "gd": {
     "android": "2.2091"
   },
-  "version": "0.2.0",
+  "version": "0.2.1",
   "id": "hilo",
   "name": "Hilo",
   "developer": "Hilo",
   "description": "A draggable circular bubble that morphs into a centered panel.",
-  "tags": ["utility"]
+  "tags": [
+    "utility"
+  ]
 }
