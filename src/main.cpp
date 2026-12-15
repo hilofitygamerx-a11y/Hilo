@@ -11,8 +11,9 @@ class HiloOverlay final : public CCLayer {
     CCPoint m_touchStart = CCPointZero;
     bool m_dragging = false;
     bool m_open = false;
+    bool m_animating = false;
 
-    bool init() {
+    bool init() override {
         if (!CCLayer::init()) return false;
         auto win = CCDirector::sharedDirector()->getWinSize();
         m_returnPosition = ccp(win.width - 38.f, win.height * 0.55f);
@@ -43,7 +44,6 @@ class HiloOverlay final : public CCLayer {
             return;
         }
 
-        m_window->setIgnoreAnchorPointForPosition(false);
         m_window->setAnchorPoint(ccp(0.5f, 0.5f));
         m_window->setPosition(ccp(win.width / 2.f, win.height / 2.f));
         m_window->setScale(0.05f);
@@ -74,11 +74,18 @@ class HiloOverlay final : public CCLayer {
                 m_window->addChild(menu, 5);
             }
         }
-        m_window->runAction(CCEaseBackOut::create(CCScaleTo::create(0.28f, 1.f)));
+        m_window->runAction(CCSequence::create(
+            CCEaseBackOut::create(CCScaleTo::create(0.28f, 1.f)),
+            CCCallFunc::create(this, callfunc_selector(HiloOverlay::finishOpenAnimation)),
+            nullptr
+        ));
     }
 
+    void finishOpenAnimation() { m_animating = false; }
+
     void onClose(CCObject*) {
-        if (!m_open || !m_window) return;
+        if (!m_open || !m_window || m_animating) return;
+        m_animating = true;
         m_window->runAction(CCSequence::create(
             CCEaseSineInOut::create(CCScaleTo::create(0.20f, 0.05f)),
             CCCallFunc::create(this, callfunc_selector(HiloOverlay::finishClose)),
@@ -88,18 +95,23 @@ class HiloOverlay final : public CCLayer {
 
     void finishClose() {
         m_open = false;
+        m_animating = true;
         auto win = CCDirector::sharedDirector()->getWinSize();
         m_bubble->setPosition(ccp(win.width / 2.f, win.height / 2.f));
         m_bubble->setScale(0.05f);
         m_bubble->runAction(CCSpawn::create(
             CCEaseSineInOut::create(CCMoveTo::create(0.28f, m_returnPosition)),
             CCEaseSineInOut::create(CCScaleTo::create(0.28f, 1.f)),
+            CCCallFunc::create(this, callfunc_selector(HiloOverlay::finishReturnAnimation)),
             nullptr
         ));
     }
 
+    void finishReturnAnimation() { m_animating = false; }
+
     void openFromBubble() {
-        if (m_open) return;
+        if (m_open || m_animating) return;
+        m_animating = true;
         auto win = CCDirector::sharedDirector()->getWinSize();
         m_bubble->stopAllActions();
         m_bubble->runAction(CCSequence::create(
@@ -122,7 +134,7 @@ public:
     }
 
     bool ccTouchBegan(CCTouch* touch, CCEvent*) override {
-        if (m_open || !m_bubble || m_bubble->getNumberOfRunningActions() > 0) return false;
+        if (m_open || m_animating || !m_bubble) return false;
         auto point = convertToNodeSpace(touch->getLocation());
         if (ccpDistance(point, m_bubble->getPosition()) > 28.f) return false;
         m_dragging = true;
