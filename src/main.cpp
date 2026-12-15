@@ -119,6 +119,16 @@ class HiloOverlay final : public CCLayer {
     }
 
 public:
+    static HiloOverlay* create() {
+        auto ret = new HiloOverlay();
+        if (ret && ret->init()) {
+            ret->autorelease();
+            return ret;
+        }
+        CC_SAFE_DELETE(ret);
+        return nullptr;
+    }
+
     bool init() override {
         if (!CCLayer::init()) return false;
 
