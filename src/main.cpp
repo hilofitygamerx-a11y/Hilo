@@ -79,9 +79,7 @@ class HiloOverlay final : public CCLayer {
 
     void onClose(CCObject*) {
         if (!m_open || !m_window) return;
-        auto window = m_window;
-        m_window = nullptr;
-        window->runAction(CCSequence::create(
+        m_window->runAction(CCSequence::create(
             CCEaseSineInOut::create(CCScaleTo::create(0.20f, 0.05f)),
             CCCallFunc::create(this, callfunc_selector(HiloOverlay::finishClose)),
             nullptr
