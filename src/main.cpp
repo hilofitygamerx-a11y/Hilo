@@ -1,29 +1,164 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/MenuLayer.hpp>
+#include <cmath>
 
 using namespace geode::prelude;
 
 class HiloOverlay final : public CCLayer {
     CCDrawNode* m_bubble = nullptr;
-    CCLayerColor* m_window = nullptr;
+    CCLabelBMFont* m_title = nullptr;
+    CCLabelBMFont* m_info = nullptr;
+    CCMenu* m_closeMenu = nullptr;
+
     CCPoint m_returnPosition = CCPointZero;
     CCPoint m_touchOffset = CCPointZero;
     CCPoint m_touchStart = CCPointZero;
+    CCPoint m_animFrom = CCPointZero;
+    CCPoint m_animTo = CCPointZero;
+
     bool m_dragging = false;
     bool m_open = false;
     bool m_animating = false;
+    bool m_opening = false;
+    float m_animTime = 0.f;
+    float m_animStart = 0.f;
+    float m_animEnd = 0.f;
 
+    static constexpr float BUBBLE_SIZE = 44.f;
+    static constexpr float PANEL_WIDTH = 270.f;
+    static constexpr float PANEL_HEIGHT = 175.f;
+    static constexpr float ANIM_DURATION = 0.38f;
+
+    void drawRoundedShape(float width, float height, float radius) {
+        CCPoint outer[36];
+        CCPoint inner[36];
+        unsigned int count = 0;
+        float halfW = width * 0.5f;
+        float halfH = height * 0.5f;
+        float r = MIN(radius, MIN(halfW, halfH));
+
+        const CCPoint centers[4] = {
+            ccp(halfW - r, halfH - r),
+            ccp(-halfW + r, halfH - r),
+            ccp(-halfW + r, -halfH + r),
+            ccp(halfW - r, -halfH + r)
+        };
+
+        for (int corner = 0; corner < 4; ++corner) {
+            float start = corner * 90.f;
+            for (int step = 0; step < 9; ++step) {
+                float angle = (start + step * 11.25f) * 0.01745329252f;
+                outer[count] = ccp(
+                    centers[corner].x + std::cos(angle) * r,
+                    centers[corner].y + std::sin(angle) * r
+                );
+                ++count;
+            }
+        }
+
+        m_bubble->clear();
+        m_bubble->drawPolygon(outer, count, ccc4f(1.f, 1.f, 1.f, 1.f), 0.f, ccc4f(1.f, 1.f, 1.f, 1.f));
+
+        unsigned int innerCount = 0;
+        float iw = MAX(2.f, width - 4.f);
+        float ih = MAX(2.f, height - 4.f);
+        float ir = MAX(1.f, r - 2.f);
+        float iHalfW = iw * 0.5f;
+        float iHalfH = ih * 0.5f;
+        const CCPoint innerCenters[4] = {
+            ccp(iHalfW - ir, iHalfH - ir),
+            ccp(-iHalfW + ir, iHalfH - ir),
+            ccp(-iHalfW + ir, -iHalfH + ir),
+            ccp(iHalfW - ir, -iHalfH + ir)
+        };
+        for (int corner = 0; corner < 4; ++corner) {
+            float start = corner * 90.f;
+            for (int step = 0; step < 9; ++step) {
+                float angle = (start + step * 11.25f) * 0.01745329252f;
+                inner[innerCount] = ccp(
+                    innerCenters[corner].x + std::cos(angle) * ir,
+                    innerCenters[corner].y + std::sin(angle) * ir
+                );
+                ++innerCount;
+            }
+        }
+        m_bubble->drawPolygon(inner, innerCount, ccc4f(0.035f, 0.035f, 0.045f, 0.99f), 0.f, ccc4f(0.035f, 0.035f, 0.045f, 0.99f));
+    }
+
+    void updateShape(float amount) {
+        float width = BUBBLE_SIZE + (PANEL_WIDTH - BUBBLE_SIZE) * amount;
+        float height = BUBBLE_SIZE + (PANEL_HEIGHT - BUBBLE_SIZE) * amount;
+        float radius = 22.f + (14.f - 22.f) * amount;
+        drawRoundedShape(width, height, radius);
+    }
+
+    void startMorph(bool opening) {
+        auto win = CCDirector::sharedDirector()->getWinSize();
+        CCPoint center = ccp(win.width * 0.5f, win.height * 0.5f);
+
+        m_opening = opening;
+        m_animating = true;
+        m_animTime = 0.f;
+        m_animStart = opening ? 0.f : 1.f;
+        m_animEnd = opening ? 1.f : 0.f;
+        m_animFrom = opening ? m_returnPosition : center;
+        m_animTo = opening ? center : m_returnPosition;
+
+        if (opening) {
+            m_open = true;
+            m_title->setVisible(false);
+            m_info->setVisible(false);
+            m_closeMenu->setVisible(false);
+        } else {
+            m_title->setVisible(false);
+            m_info->setVisible(false);
+            m_closeMenu->setVisible(false);
+        }
+
+        scheduleUpdate();
+    }
+
+public:
     bool init() override {
         if (!CCLayer::init()) return false;
+
         auto win = CCDirector::sharedDirector()->getWinSize();
         m_returnPosition = ccp(win.width - 38.f, win.height * 0.55f);
 
         m_bubble = CCDrawNode::create();
         if (!m_bubble) return false;
-        m_bubble->drawDot(CCPointZero, 22.f, ccc4f(1.f, 1.f, 1.f, 1.f));
-        m_bubble->drawDot(CCPointZero, 18.f, ccc4f(0.035f, 0.035f, 0.045f, 1.f));
         m_bubble->setPosition(m_returnPosition);
         addChild(m_bubble, 10);
+        updateShape(0.f);
+
+        m_title = CCLabelBMFont::create("Hilo", "bigFont.fnt");
+        m_info = CCLabelBMFont::create("First version", "bigFont.fnt");
+        if (m_title) {
+            m_title->setScale(0.65f);
+            m_title->setPosition(ccp(0.f, PANEL_HEIGHT * 0.5f - 31.f));
+            m_title->setVisible(false);
+            m_bubble->addChild(m_title, 2);
+        }
+        if (m_info) {
+            m_info->setScale(0.38f);
+            m_info->setOpacity(170);
+            m_info->setPosition(CCPointZero);
+            m_info->setVisible(false);
+            m_bubble->addChild(m_info, 2);
+        }
+
+        auto closeLabel = CCLabelBMFont::create("X", "bigFont.fnt");
+        m_closeMenu = CCMenu::create();
+        if (closeLabel && m_closeMenu) {
+            auto closeItem = CCMenuItemLabel::create(closeLabel, this, menu_selector(HiloOverlay::onClose));
+            if (closeItem) {
+                closeItem->setPosition(ccp(PANEL_WIDTH * 0.5f - 23.f, PANEL_HEIGHT * 0.5f - 22.f));
+                m_closeMenu->setPosition(CCPointZero);
+                m_closeMenu->addChild(closeItem);
+                m_closeMenu->setVisible(false);
+                m_bubble->addChild(m_closeMenu, 3);
+            }
+        }
 
         setTouchMode(kCCTouchesOneByOne);
         setTouchPriority(-500);
@@ -31,112 +166,43 @@ class HiloOverlay final : public CCLayer {
         return true;
     }
 
-    void showWindow() {
-        if (m_open) return;
-        m_open = true;
-        auto win = CCDirector::sharedDirector()->getWinSize();
-        auto size = CCSizeMake(270.f, 175.f);
-        m_window = CCLayerColor::create(ccc4(19, 19, 25, 248), size.width, size.height);
-        if (!m_window) {
-            m_open = false;
-            m_bubble->setScale(1.f);
-            m_bubble->setPosition(m_returnPosition);
-            return;
-        }
+    void update(float dt) override {
+        if (!m_animating) return;
+        m_animTime += dt;
+        float t = MIN(1.f, m_animTime / ANIM_DURATION);
+        float eased = t * t * (3.f - 2.f * t);
+        float amount = m_animStart + (m_animEnd - m_animStart) * eased;
 
-        m_window->setAnchorPoint(ccp(0.5f, 0.5f));
-        m_window->setPosition(ccp(win.width / 2.f, win.height / 2.f));
-        m_window->setScale(0.05f);
-        addChild(m_window, 20);
+        m_bubble->setPosition(ccp(
+            m_animFrom.x + (m_animTo.x - m_animFrom.x) * eased,
+            m_animFrom.y + (m_animTo.y - m_animFrom.y) * eased
+        ));
+        updateShape(amount);
 
-        auto title = CCLabelBMFont::create("Hilo", "bigFont.fnt");
-        if (title) {
-            title->setScale(0.65f);
-            title->setPosition(ccp(size.width / 2.f, size.height - 32.f));
-            m_window->addChild(title);
-        }
-        auto info = CCLabelBMFont::create("First version", "bigFont.fnt");
-        if (info) {
-            info->setScale(0.38f);
-            info->setOpacity(170);
-            info->setPosition(ccp(size.width / 2.f, size.height / 2.f));
-            m_window->addChild(info);
-        }
-
-        auto closeLabel = CCLabelBMFont::create("X", "bigFont.fnt");
-        auto menu = CCMenu::create();
-        if (closeLabel && menu) {
-            auto closeItem = CCMenuItemLabel::create(closeLabel, this, menu_selector(HiloOverlay::onClose));
-            if (closeItem) {
-                closeItem->setPosition(ccp(size.width - 22.f, size.height - 22.f));
-                menu->setPosition(CCPointZero);
-                menu->addChild(closeItem);
-                m_window->addChild(menu, 5);
+        if (t >= 1.f) {
+            unscheduleUpdate();
+            m_animating = false;
+            if (m_opening) {
+                m_title->setVisible(true);
+                m_info->setVisible(true);
+                m_closeMenu->setVisible(true);
+            } else {
+                m_open = false;
+                m_bubble->setPosition(m_returnPosition);
+                updateShape(0.f);
             }
         }
-        m_window->runAction(CCSequence::create(
-            CCEaseBackOut::create(CCScaleTo::create(0.28f, 1.f)),
-            CCCallFunc::create(this, callfunc_selector(HiloOverlay::finishOpenAnimation)),
-            nullptr
-        ));
     }
-
-    void finishOpenAnimation() { m_animating = false; }
 
     void onClose(CCObject*) {
-        if (!m_open || !m_window || m_animating) return;
-        m_animating = true;
-        m_window->runAction(CCSequence::create(
-            CCEaseSineInOut::create(CCScaleTo::create(0.20f, 0.05f)),
-            CCCallFunc::create(this, callfunc_selector(HiloOverlay::finishClose)),
-            nullptr
-        ));
-    }
-
-    void finishClose() {
-        m_open = false;
-        m_animating = true;
-        auto win = CCDirector::sharedDirector()->getWinSize();
-        m_bubble->setPosition(ccp(win.width / 2.f, win.height / 2.f));
-        m_bubble->setScale(0.05f);
-        m_bubble->runAction(CCSpawn::create(
-            CCEaseSineInOut::create(CCMoveTo::create(0.28f, m_returnPosition)),
-            CCEaseSineInOut::create(CCScaleTo::create(0.28f, 1.f)),
-            CCCallFunc::create(this, callfunc_selector(HiloOverlay::finishReturnAnimation)),
-            nullptr
-        ));
-    }
-
-    void finishReturnAnimation() { m_animating = false; }
-
-    void openFromBubble() {
-        if (m_open || m_animating) return;
-        m_animating = true;
-        auto win = CCDirector::sharedDirector()->getWinSize();
-        m_bubble->stopAllActions();
-        m_bubble->runAction(CCSequence::create(
-            CCEaseSineInOut::create(CCMoveTo::create(0.28f, ccp(win.width / 2.f, win.height / 2.f))),
-            CCCallFunc::create(this, callfunc_selector(HiloOverlay::showWindow)),
-            nullptr
-        ));
-        m_bubble->runAction(CCEaseSineInOut::create(CCScaleTo::create(0.28f, 0.15f)));
-    }
-
-public:
-    static HiloOverlay* create() {
-        auto ret = new HiloOverlay();
-        if (ret && ret->init()) {
-            ret->autorelease();
-            return ret;
-        }
-        CC_SAFE_DELETE(ret);
-        return nullptr;
+        if (!m_open || m_animating) return;
+        startMorph(false);
     }
 
     bool ccTouchBegan(CCTouch* touch, CCEvent*) override {
         if (m_open || m_animating || !m_bubble) return false;
         auto point = convertToNodeSpace(touch->getLocation());
-        if (ccpDistance(point, m_bubble->getPosition()) > 28.f) return false;
+        if (ccpDistance(point, m_bubble->getPosition()) > 25.f) return false;
         m_dragging = true;
         m_touchStart = point;
         m_touchOffset = ccpSub(m_bubble->getPosition(), point);
@@ -158,10 +224,12 @@ public:
         if (!m_dragging) return;
         m_dragging = false;
         auto point = convertToNodeSpace(touch->getLocation());
-        if (ccpDistance(point, m_touchStart) < 9.f) openFromBubble();
+        if (ccpDistance(point, m_touchStart) < 9.f) startMorph(true);
     }
 
-    void ccTouchCancelled(CCTouch*, CCEvent*) override { m_dragging = false; }
+    void ccTouchCancelled(CCTouch*, CCEvent*) override {
+        m_dragging = false;
+    }
 };
 
 class $modify(HiloMenuLayer, MenuLayer) {
@@ -173,5 +241,5 @@ class $modify(HiloMenuLayer, MenuLayer) {
 };
 
 $on_mod(Loaded) {
-    log::info("Hilo v0.1.0 loaded");
+    log::info("Hilo v0.2.0 loaded");
 }
