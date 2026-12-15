@@ -14,3 +14,6 @@ This first version is only the menu shell. No gameplay modifications are include
 ## Build
 
 Build with the Geode SDK and CMake for the target platform. The source has been committed, but it has **not yet been compiled or tested in Geometry Dash**.
+
+
+Android builds run automatically through GitHub Actions on pushes to `main`. Download the `Hilo-Android64` artifact from the Actions run when the build succeeds.
