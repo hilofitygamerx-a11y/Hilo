@@ -260,6 +260,12 @@ class $modify(HiloPlayLayer, PlayLayer) {
         if (g_hiloOverlay) g_hiloOverlay->setVisible(true);
     }
 
+    void resume() {
+        PlayLayer::resume();
+        // Hide the overlay as soon as gameplay resumes.
+        if (g_hiloOverlay) g_hiloOverlay->setVisible(false);
+    }
+
     void onQuit() {
         PlayLayer::onQuit();
         if (g_hiloOverlay) g_hiloOverlay->setVisible(true);
