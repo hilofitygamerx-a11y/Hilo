@@ -15,7 +15,7 @@ jobs:
       - name: Checkout Hilo
         uses: actions/checkout@v4
 
-      - name: Build Android64 Geode mod
+      - name: Build Android32 Geode mod
         id: build
         uses: geode-sdk/build-geode-mod@main
         with:
