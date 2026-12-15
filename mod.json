@@ -3,12 +3,10 @@
   "gd": {
     "android": "2.2091"
   },
-  "version": "0.1.0",
+  "version": "0.2.0",
   "id": "hilo",
   "name": "Hilo",
   "developer": "Hilo",
-  "description": "A floating, draggable menu bubble with smooth open and close animations.",
-  "tags": [
-    "utility"
-  ]
+  "description": "A draggable circular bubble that morphs into a centered panel.",
+  "tags": ["utility"]
 }
