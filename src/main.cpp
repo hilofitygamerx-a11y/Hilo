@@ -1,5 +1,6 @@
 #include <Geode/Geode.hpp>
-#include <Geode/modify/MenuLayer.hpp>
+#include <Geode/modify/PlayLayer.hpp>
+#include <Geode/ui/OverlayManager.hpp>
 #include <cmath>
 
 using namespace geode::prelude;
@@ -24,14 +25,14 @@ class HiloOverlay final : public CCLayer {
     float m_animStart = 0.f;
     float m_animEnd = 0.f;
 
-    static constexpr float BUBBLE_SIZE = 44.f;
-    static constexpr float PANEL_WIDTH = 270.f;
-    static constexpr float PANEL_HEIGHT = 175.f;
-    static constexpr float ANIM_DURATION = 0.38f;
+    static constexpr float BUBBLE_SIZE = 38.f;
+    static constexpr float PANEL_WIDTH = 320.f;
+    static constexpr float PANEL_HEIGHT = 210.f;
+    static constexpr float ANIM_DURATION = 0.32f;
 
     void drawRoundedShape(float width, float height, float radius) {
-        CCPoint outer[36];
-        CCPoint inner[36];
+        CCPoint outer[64];
+        CCPoint inner[64];
         unsigned int count = 0;
         float halfW = width * 0.5f;
         float halfH = height * 0.5f;
@@ -46,8 +47,8 @@ class HiloOverlay final : public CCLayer {
 
         for (int corner = 0; corner < 4; ++corner) {
             float start = corner * 90.f;
-            for (int step = 0; step < 9; ++step) {
-                float angle = (start + step * 11.25f) * 0.01745329252f;
+            for (int step = 0; step < 16; ++step) {
+                float angle = (start + step * 5.625f) * 0.01745329252f;
                 outer[count] = ccp(
                     centers[corner].x + std::cos(angle) * r,
                     centers[corner].y + std::sin(angle) * r
@@ -73,8 +74,8 @@ class HiloOverlay final : public CCLayer {
         };
         for (int corner = 0; corner < 4; ++corner) {
             float start = corner * 90.f;
-            for (int step = 0; step < 9; ++step) {
-                float angle = (start + step * 11.25f) * 0.01745329252f;
+            for (int step = 0; step < 16; ++step) {
+                float angle = (start + step * 5.625f) * 0.01745329252f;
                 inner[innerCount] = ccp(
                     innerCenters[corner].x + std::cos(angle) * ir,
                     innerCenters[corner].y + std::sin(angle) * ir
@@ -88,7 +89,7 @@ class HiloOverlay final : public CCLayer {
     void updateShape(float amount) {
         float width = BUBBLE_SIZE + (PANEL_WIDTH - BUBBLE_SIZE) * amount;
         float height = BUBBLE_SIZE + (PANEL_HEIGHT - BUBBLE_SIZE) * amount;
-        float radius = 22.f + (14.f - 22.f) * amount;
+        float radius = 19.f + (14.f - 19.f) * amount;
         drawRoundedShape(width, height, radius);
     }
 
@@ -133,7 +134,7 @@ public:
         if (!CCLayer::init()) return false;
 
         auto win = CCDirector::sharedDirector()->getWinSize();
-        m_returnPosition = ccp(win.width - 38.f, win.height * 0.55f);
+        m_returnPosition = ccp(win.width - 34.f, win.height * 0.55f);
 
         m_bubble = CCDrawNode::create();
         if (!m_bubble) return false;
@@ -212,7 +213,7 @@ public:
     bool ccTouchBegan(CCTouch* touch, CCEvent*) override {
         if (m_open || m_animating || !m_bubble) return false;
         auto point = convertToNodeSpace(touch->getLocation());
-        if (ccpDistance(point, m_bubble->getPosition()) > 25.f) return false;
+        if (ccpDistance(point, m_bubble->getPosition()) > 22.f) return false;
         m_dragging = true;
         m_touchStart = point;
         m_touchOffset = ccpSub(m_bubble->getPosition(), point);
@@ -224,8 +225,8 @@ public:
         auto point = convertToNodeSpace(touch->getLocation());
         auto win = CCDirector::sharedDirector()->getWinSize();
         auto next = ccpAdd(point, m_touchOffset);
-        next.x = MAX(22.f, MIN(win.width - 22.f, next.x));
-        next.y = MAX(22.f, MIN(win.height - 22.f, next.y));
+        next.x = MAX(19.f, MIN(win.width - 19.f, next.x));
+        next.y = MAX(19.f, MIN(win.height - 19.f, next.y));
         m_bubble->setPosition(next);
         m_returnPosition = next;
     }
@@ -242,14 +243,31 @@ public:
     }
 };
 
-class $modify(HiloMenuLayer, MenuLayer) {
-    bool init() {
-        if (!MenuLayer::init()) return false;
-        if (auto overlay = HiloOverlay::create()) addChild(overlay, 10000);
-        return true;
+static HiloOverlay* g_hiloOverlay = nullptr;
+
+class $modify(HiloPlayLayer, PlayLayer) {
+    void onEnter() {
+        PlayLayer::onEnter();
+        if (g_hiloOverlay) g_hiloOverlay->setVisible(false);
+    }
+
+    void onQuit() {
+        PlayLayer::onQuit();
+        if (g_hiloOverlay) g_hiloOverlay->setVisible(true);
     }
 };
 
 $on_mod(Loaded) {
-    log::info("Hilo v0.2.0 loaded");
+    if (auto manager = geode::OverlayManager::get()) {
+        g_hiloOverlay = HiloOverlay::create();
+        if (g_hiloOverlay) {
+            manager->addChild(g_hiloOverlay, 10000);
+            g_hiloOverlay->setVisible(true);
+            log::info("Hilo v0.2.2 loaded with persistent overlay");
+        } else {
+            log::error("HiloOverlay creation failed");
+        }
+    } else {
+        log::error("OverlayManager unavailable");
+    }
 }
