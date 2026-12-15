@@ -10,6 +10,9 @@ if (NOT DEFINED ENV{GEODE_SDK})
     message(FATAL_ERROR "GEODE_SDK environment variable is not set")
 endif()
 
+# Avoid a Clang/NDK consteval incompatibility while building fmt on Android.
+add_compile_definitions(FMT_USE_CONSTEVAL=0)
+
 add_library(${PROJECT_NAME} SHARED
     src/main.cpp
 )
