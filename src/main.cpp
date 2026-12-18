@@ -254,6 +254,12 @@ class $modify(HiloPlayLayer, PlayLayer) {
         if (g_hiloOverlay) g_hiloOverlay->setVisible(false);
     }
 
+    void startGame() {
+        PlayLayer::startGame();
+        // Hide as soon as the level actually starts.
+        if (g_hiloOverlay) g_hiloOverlay->setVisible(false);
+    }
+
     void pauseGame(bool unfocused) {
         PlayLayer::pauseGame(unfocused);
         // Show over the pause menu.
