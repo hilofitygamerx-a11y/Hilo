@@ -207,6 +207,12 @@ public:
         }
     }
 
+    void setGameplayMode(bool inGameplay) {
+        m_dragging = false;
+        setVisible(!inGameplay);
+        setTouchEnabled(!inGameplay);
+    }
+
     void onClose(CCObject*) {
         if (!m_open || m_animating) return;
         startMorph(false);
@@ -251,7 +257,7 @@ class $modify(HiloPlayLayer, PlayLayer) {
     void onEnter() {
         PlayLayer::onEnter();
         // Hide during active gameplay and when resuming.
-        if (g_hiloOverlay) g_hiloOverlay->setVisible(false);
+        if (g_hiloOverlay) g_hiloOverlay->setGameplayMode(true);
     }
 
     void startGame() {
@@ -263,7 +269,7 @@ class $modify(HiloPlayLayer, PlayLayer) {
     void pauseGame(bool unfocused) {
         PlayLayer::pauseGame(unfocused);
         // Show over the pause menu.
-        if (g_hiloOverlay) g_hiloOverlay->setVisible(true);
+        if (g_hiloOverlay) g_hiloOverlay->setGameplayMode(false);
     }
 
     void resume() {
