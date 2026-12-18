@@ -18,6 +18,7 @@ class HiloOverlay final : public CCLayer {
     CCPoint m_animTo = CCPointZero;
 
     bool m_dragging = false;
+    bool m_gameplayMode = false;
     bool m_open = false;
     bool m_animating = false;
     bool m_opening = false;
@@ -208,18 +209,19 @@ public:
     }
 
     void setGameplayMode(bool inGameplay) {
+        m_gameplayMode = inGameplay;
         m_dragging = false;
         setVisible(!inGameplay);
         setTouchEnabled(!inGameplay);
     }
 
     void onClose(CCObject*) {
-        if (!m_open || m_animating) return;
+        if (m_gameplayMode || !m_open || m_animating) return;
         startMorph(false);
     }
 
     bool ccTouchBegan(CCTouch* touch, CCEvent*) override {
-        if (m_open || m_animating || !m_bubble) return false;
+        if (m_gameplayMode || m_open || m_animating || !m_bubble) return false;
         auto point = convertToNodeSpace(touch->getLocation());
         if (ccpDistance(point, m_bubble->getPosition()) > 22.f) return false;
         m_dragging = true;
@@ -229,7 +231,7 @@ public:
     }
 
     void ccTouchMoved(CCTouch* touch, CCEvent*) override {
-        if (!m_dragging || m_open) return;
+        if (m_gameplayMode || !m_dragging || m_open) return;
         auto point = convertToNodeSpace(touch->getLocation());
         auto win = CCDirector::sharedDirector()->getWinSize();
         auto next = ccpAdd(point, m_touchOffset);
@@ -240,7 +242,7 @@ public:
     }
 
     void ccTouchEnded(CCTouch* touch, CCEvent*) override {
-        if (!m_dragging) return;
+        if (m_gameplayMode || !m_dragging) return;
         m_dragging = false;
         auto point = convertToNodeSpace(touch->getLocation());
         if (ccpDistance(point, m_touchStart) < 9.f) startMorph(true);
@@ -263,7 +265,7 @@ class $modify(HiloPlayLayer, PlayLayer) {
     void startGame() {
         PlayLayer::startGame();
         // Hide as soon as the level actually starts.
-        if (g_hiloOverlay) g_hiloOverlay->setVisible(false);
+        if (g_hiloOverlay) g_hiloOverlay->setGameplayMode(true);
     }
 
     void pauseGame(bool unfocused) {
@@ -286,7 +288,7 @@ class $modify(HiloPlayLayer, PlayLayer) {
 
     void onQuit() {
         PlayLayer::onQuit();
-        if (g_hiloOverlay) g_hiloOverlay->setVisible(true);
+        if (g_hiloOverlay) g_hiloOverlay->setGameplayMode(false);
     }
 };
 
