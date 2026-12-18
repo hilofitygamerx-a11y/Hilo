@@ -270,8 +270,8 @@ class $modify(HiloPlayLayer, PlayLayer) {
 
     void pauseGame(bool unfocused) {
         PlayLayer::pauseGame(unfocused);
-        // Show over the pause menu.
-        if (g_hiloOverlay) g_hiloOverlay->setGameplayMode(false);
+        // Keep the overlay hidden during editor playtests, including their pause menu.
+        if (g_hiloOverlay) g_hiloOverlay->setGameplayMode(m_isTestMode);
     }
 
     void resume() {
