@@ -277,13 +277,13 @@ class $modify(HiloPlayLayer, PlayLayer) {
     void resume() {
         PlayLayer::resume();
         // Hide the overlay as soon as gameplay resumes.
-        if (g_hiloOverlay) g_hiloOverlay->setVisible(false);
+        if (g_hiloOverlay) g_hiloOverlay->setGameplayMode(true);
     }
 
     void resetLevel() {
         PlayLayer::resetLevel();
         // Restarting from the pause menu must keep the overlay hidden.
-        if (g_hiloOverlay) g_hiloOverlay->setVisible(false);
+        if (g_hiloOverlay) g_hiloOverlay->setGameplayMode(true);
     }
 
     void onQuit() {
