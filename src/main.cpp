@@ -272,6 +272,12 @@ class $modify(HiloPlayLayer, PlayLayer) {
         if (g_hiloOverlay) g_hiloOverlay->setVisible(false);
     }
 
+    void resetLevel() {
+        PlayLayer::resetLevel();
+        // Restarting from the pause menu must keep the overlay hidden.
+        if (g_hiloOverlay) g_hiloOverlay->setVisible(false);
+    }
+
     void onQuit() {
         PlayLayer::onQuit();
         if (g_hiloOverlay) g_hiloOverlay->setVisible(true);
